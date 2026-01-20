@@ -1,0 +1,26 @@
+history.json 是“短期对话窗口”，按模型分开存
+memory.json 是“长期记忆”，跨模型共享、跨重启共享
+
+history.json = 每个模型各聊各的；memory.json = 所有模型共享的“用户档案”
+
+5.0 Debug/improvements:
+
+选模型时输入了 default，程序把它当成“模型名”去调，结果 404 model_not_found
+✅ 修复：把 default / d 视为“用默认模型”，并且启动时会 核实模型是否存在（OpenAI 用 models.list()，Gemini 用 ListModels）。
+
+粘贴多行文本时，input() 只读到第一行，后面行被当成下一次输入（甚至塞进 y/n 选择里）导致流程错乱
+✅ 修复：改成 多行输入模式，可以随便粘贴含 \n 的文本，最后再输入一行 /send 发送；/exit 退出。这样 \n 不会被误当成“提交”。
+
+datetime.utcnow() 的 deprecation warning
+✅ 修复：改成 datetime.now(timezone.utc)。
+
+防止误触 Ctrl+C / exit：退出前二次确认（y/n）
+改动位置：read_user_message() 函数 
+改法：用 try/except KeyboardInterrupt 捕获，然后弹确认
+
+“第一行改不了”的问题：你需要一个“编辑模式”或“取消多行模式”
+✅ 改动位置：还是在 read_user_message() 的 while 循环里
+在 if cmd == "/send" 之前插入：
+if cmd == "/clear":
+print("(cleared draft; start over. Type /send to send, /exit to quit.)")
+    return read_user_message()
